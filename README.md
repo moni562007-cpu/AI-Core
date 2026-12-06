@@ -55,6 +55,16 @@ python request_api.py
 - REST API returned HTTP Status Code: 200.
 - AI-generated responses received successfully.
 
-## 7. Conclusion
+## 7. Output Screenshots
+
+| Screenshot | Description |
+|---|---|
+| ollama-output.png | Ollama model execution |
+| Groq_Demo.png | Basic Groq API response |
+| Message_Response.png | System message response |
+| Chat_History.png | Multi-turn conversation |
+| Request_API.png | Groq REST API response |
+
+## 8. Conclusion
 
 Successfully completed Day 01 assignment by installing Ollama, configuring Groq API, setting up the Python environment, and executing Python scripts to interact with Large Language Models.
