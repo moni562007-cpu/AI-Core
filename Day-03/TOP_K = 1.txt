@@ -1,0 +1,78 @@
+TOP_K = 2  # STUDENT TASK: run at 1, then 2 (optionally 3).
+SHOW_EVIDENCE = False  # STUDENT TASK: True to print complete retrieved passages.
+EXPECTED = ["POL-01", "POL-01", "POL-03"]
+
+for i, (question, expected) in enumerate(zip(TICKETS, EXPECTED), 1):
+    print("\n" + "=" * 72)
+    print(f"TICKET {i}: {question}")
+    for label, hits in [("Keyword", keyword_retrieve(question, CHUNKS, TOP_K)),
+                        ("Vector", vector_retrieve(question, VECTOR_INDEX, TOP_K))]:
+        ids = [h["id"] for h in hits]
+        print("-" * 72)
+        print(f"{label} | Retrieved: {ids or 'No match'} | Expected policy present: {expected in ids}")
+        if SHOW_EVIDENCE:
+            for hit in hits:
+                print(hit["text"])
+        print("LLM answer:")
+        print(ask_llm(GROUNDED_SYSTEM_PROMPT, build_rag_prompt(question, hits), max_new_tokens=120))
+
+
+
+output:
+The supplied policy specifies that accounts will be locked after 5 failed sign-in attempts and that these locks will expire after 30 minutes. However, if you have a verified primary email address associated with your account, you can request an immediate password reset by contacting our support team. Without this verification, the account will remain locked for the full duration of the lockout period (30 minutes).
+------------------------------------------------------------------------
+Vector | Retrieved: ['POL-03'] | Expected policy present: True
+LLM answer:
+The supplied policy specifies that accounts will be locked after 5 failed sign-in attempts and that these locks will expire after 30 minutes. However, if you have a verified primary email address associated with your account, you can request an immediate password reset by contacting our support team. Without this verification, the account will remain locked for the full duration of the lockout period (30 minutes).
+
+
+
+DAY 3 – TASK 5: RAG TOP_K COMPARISON
+
+TOP_K = 1
+
+INITIAL OUTPUT:
+The supplied policy specifies that accounts will be locked after 5 failed sign-in attempts and that these locks will expire after 30 minutes. However, if you have a verified primary email address associated with your account, you can request an immediate password reset by contacting our support team. Without this verification, the account will remain locked for the full duration of the lockout period (30 minutes).
+
+Vector | Retrieved: ['POL-03'] | Expected policy present: True
+
+LLM Answer:
+The supplied policy specifies that accounts will be locked after 5 failed sign-in attempts and that these locks will expire after 30 minutes. However, if you have a verified primary email address associated with your account, you can request an immediate password reset by contacting our support team. Without this verification, the account will remain locked for the full duration of the lockout period (30 minutes).
+
+
+TICKET 1:
+I was charged twice. Can I get the duplicate charge refunded?
+
+Keyword | Retrieved: ['POL-02'] | Expected policy present: False
+LLM answer:
+The supplied policy does not specify.
+
+Vector | Retrieved: ['POL-01'] | Expected policy present: True
+LLM answer:
+The supplied policy does not specify.
+
+
+TICKET 2:
+Two identical transactions hit my card yesterday. How do I get my money back?
+
+Keyword | Retrieved: No match | Expected policy present: False
+LLM answer:
+The supplied policy does not specify.
+
+Vector | Retrieved: ['POL-01'] | Expected policy present: True
+LLM answer:
+The supplied policy does not specify.
+
+
+TICKET 3:
+My account locked after entering the wrong password 5 times. How long until it unlocks?
+
+Keyword | Retrieved: ['POL-03'] | Expected policy present: True
+
+LLM answer:
+The supplied policy specifies that accounts will be locked after 5 failed sign-in attempts and that these locks will expire after 30 minutes. However, if you have a verified primary email address associated with your account, you can request an immediate password reset by contacting our support team. Without this verification, the account will remain locked for the full duration of the lockout period (30 minutes).
+
+Vector | Retrieved: ['POL-03'] | Expected policy present: True
+
+LLM answer:
+The supplied policy specifies that accounts will be locked after 5 failed sign-in attempts and that these locks will expire after 30 minutes. However, if you have a verified primary email address associated with your account, you can request an immediate password reset by contacting our support team. Without this verification, the account will remain locked for the full duration of the lockout period (30 minutes).
