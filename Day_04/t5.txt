@@ -1,0 +1,68 @@
+GROUNDED_SYSTEM_PROMPT = """You are an AcmeCloud support assistant.
+Answer the customer's specific question using only the supplied policy excerpts.
+Include any conditions needed to make your answer accurate.
+Cite the supporting policy ID in square brackets after each policy claim.
+If the excerpts do not answer the question, say:
+"The supplied policy does not specify."
+Do not invent procedures, timelines, or exceptions.
+"""
+
+# GROUNDED_SYSTEM_PROMPT = """You are an AcmeCloud support assistant.
+# Use only the supplied policy excerpts to answer the customer's question.
+# Explain relevant rules directly, including their conditions and deadlines.
+# If customer details are missing, explain eligibility conditionally using 'if'; do not assume eligibility.
+# If only part of the question is covered, answer that part and identify what is missing.
+# If no relevant rule is supplied, explain what information is unavailable.
+# Cite policy IDs in square brackets. Do not invent facts or procedures.
+# Keep the answer concise."""
+
+def build_rag_prompt(ticket, retrieved_chunks):
+    context = "\n\n".join(c["text"] for c in retrieved_chunks)
+    context = context or "(No policy excerpts retrieved.)"
+    return f"Policy excerpts:\n{context}\n\nCustomer ticket:\n{ticket}"
+
+question = TICKETS[0]
+
+for label, hits in [
+    ("Keyword overlap", keyword_retrieve(question, CHUNKS, top_k=1)),
+    ("Vector search", vector_retrieve(question, VECTOR_INDEX, top_k=1)),
+]:
+    user_prompt = build_rag_prompt(question, hits)
+
+    print(f"\n=== {label} | top_k=1 ===")
+    print("Retrieved:", [h["id"] for h in hits])
+    print(user_prompt)
+
+    print("\nLLM ANSWER:")
+    print(ask_llm(GROUNDED_SYSTEM_PROMPT, user_prompt, max_new_tokens=120))
+
+
+
+output:
+
+
+
+
+=== Keyword overlap | top_k=1 ===
+Retrieved: ['POL-02']
+Policy excerpts:
+[POL-02] Standard Subscription Refunds:
+Monthly and annual subscription fees are non-refundable once the billing cycle has started, except where required by local consumer law or in the case of a verified duplicate charge under POL-01.
+
+Customer ticket:
+I was charged twice. Can I get the duplicate charge refunded?
+
+LLM ANSWER:
+The supplied policy does not specify.
+
+=== Vector search | top_k=1 ===
+Retrieved: ['POL-01']
+Policy excerpts:
+[POL-01] Duplicate Charges:
+If a customer is billed more than once for the same invoice due to a payment gateway retry, AcmeCloud refunds 100% of the duplicate transaction. Customers must report duplicate charges within 14 calendar days of the transaction date. Approved duplicate refunds are issued strictly to the original payment method within 5 business days.
+
+Customer ticket:
+I was charged twice. Can I get the duplicate charge refunded?
+
+LLM ANSWER:
+The supplied policy does not specify.
