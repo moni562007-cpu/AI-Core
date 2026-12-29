@@ -36,16 +36,19 @@ async with connect() as session:
 output:
 
 
-========== MCP RESOURCES ==========
 
+=================================================================
+MCP RESOURCES
+=================================================================
 acme://support/contact
 
 RESOURCE CONTENT:
-<Support contact details stored in the MCP server>
+AcmeCloud general support: support@example.invalid
 
-========== MCP PROMPTS ==========
-
+=================================================================
+MCP PROMPTS
+=================================================================
 support_reply
 
 PROMPT CONTENT:
-<Support reply template with the QUESTION inserted>
+Write a concise support reply to: What is the current status of refund R101?. Do not invent facts.
