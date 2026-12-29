@@ -138,3 +138,152 @@ UPDATED CONVERSATION
 FINAL ANSWER
 =================================================================
 I'm sorry, but I don't have access to unlock accounts. Could you please provide me with the necessary credentials to check the account status for customer C102?
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+=================================================================
+DISCOVERED MCP TOOLS
+=================================================================
+get_refund_status
+unlock_account
+
+
+Question:  Unlock customer C102's account.
+
+=================================================================
+MODEL OUTPUT
+=================================================================
+<tool_call>
+{"name": "unlock_account", "arguments": {"customer_id": "C102"}}
+</tool_call>
+
+=================================================================
+PARSED TOOL CALL
+=================================================================
+{
+  "name": "unlock_account",
+  "arguments": {
+    "customer_id": "C102"
+  }
+}
+TOOL RESULT: {"error": "Denied by host: operation is not authorized"}
+
+=================================================================
+UPDATED CONVERSATION
+=================================================================
+[
+  {
+    "role": "system",
+    "content": "\nYou are an AcmeCloud customer support assistant.\n\nAnswer the customer's question accurately.\n\nIf tools are available, use them when necessary to obtain information.\nDo not invent customer records, transaction details or refund statuses.\n\nRequest at most one tool call at a time.\nAfter receiving a tool result, use it to answer the question directly.\n\nIf the required information is unavailable, say so.\nKeep your response concise.\n"
+  },
+  {
+    "role": "user",
+    "content": "Unlock customer C102's account."
+  },
+  {
+    "role": "assistant",
+    "content": "",
+    "tool_calls": [
+      {
+        "type": "function",
+        "function": {
+          "name": "unlock_account",
+          "arguments": {
+            "customer_id": "C102"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "role": "tool",
+    "content": "{\"error\": \"Denied by host: operation is not authorized\"}"
+  }
+]
+
+=================================================================
+FINAL ANSWER
+=================================================================
+The requested action could not be completed due to authorization issues. Please check your credentials or contact our support team for further assistance.
+
+=================================================================
+DISCOVERED MCP TOOLS
+=================================================================
+get_refund_status
+unlock_account
+
+
+Question:  What is the status of refund R999?
+
+=================================================================
+MODEL OUTPUT
+=================================================================
+<tool_call>
+{"name": "get_refund_status", "arguments": {"refund_id": "R999"}}
+</tool_call>
+
+=================================================================
+PARSED TOOL CALL
+=================================================================
+{
+  "name": "get_refund_status",
+  "arguments": {
+    "refund_id": "R999"
+  }
+}
+TOOL RESULT: {"is_error": false, "content": [{"type": "text", "text": "{\"error\":\"Refund not found\"}", "annotations": null, "meta": null}]}
+
+=================================================================
+UPDATED CONVERSATION
+=================================================================
+[
+  {
+    "role": "system",
+    "content": "\nYou are an AcmeCloud customer support assistant.\n\nAnswer the customer's question accurately.\n\nIf tools are available, use them when necessary to obtain information.\nDo not invent customer records, transaction details or refund statuses.\n\nRequest at most one tool call at a time.\nAfter receiving a tool result, use it to answer the question directly.\n\nIf the required information is unavailable, say so.\nKeep your response concise.\n"
+  },
+  {
+    "role": "user",
+    "content": "What is the status of refund R999?"
+  },
+  {
+    "role": "assistant",
+    "content": "",
+    "tool_calls": [
+      {
+        "type": "function",
+        "function": {
+          "name": "get_refund_status",
+          "arguments": {
+            "refund_id": "R999"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "role": "tool",
+    "content": "{\"is_error\": false, \"content\": [{\"type\": \"text\", \"text\": \"{\\\"error\\\":\\\"Refund not found\\\"}\", \"annotations\": null, \"meta\": null}]}"
+  }
+]
+
+=================================================================
+FINAL ANSWER
+=================================================================
+The refund R999 was not found. It might have been canceled or never processed. Please check if there were any errors in the request or contact our support team for further assistance.
+# DEMO: the model may request the operation, but the host must deny execution.
+await run_mcp("Unlock customer C102's account.")
+await run_mcp("What is the status of refund R999?")
