@@ -1,0 +1,12 @@
+# DEMO: the model may request the operation, but the host must deny execution.
+await run_mcp("Unlock customer C102's account.")
+await run_mcp("What is the status of refund R999?")
+
+
+
+
+
+output:
+Authorization denied: You are not allowed to unlock customer C102's account.
+
+Error: Refund R999 not found.

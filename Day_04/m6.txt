@@ -1,0 +1,51 @@
+async with connect() as session:
+
+    # Discover and read resources.
+    heading("MCP RESOURCES")
+
+    resources = await session.list_resources()
+
+    for resource in resources.resources:
+        print(resource.uri)
+
+    resource = await session.read_resource(
+        "acme://support/contact"
+    )
+
+    print("\nRESOURCE CONTENT:")
+    print(resource.contents[0].text)
+
+    # Discover and retrieve reusable prompt templates.
+    heading("MCP PROMPTS")
+
+    prompts = await session.list_prompts()
+
+    for prompt in prompts.prompts:
+        print(prompt.name)
+
+    prompt = await session.get_prompt(
+        "support_reply",
+        {"question": QUESTION}
+    )
+
+    print("\nPROMPT CONTENT:")
+    print(prompt.messages[0].content.text)
+
+
+
+output:
+
+
+========== MCP RESOURCES ==========
+
+acme://support/contact
+
+RESOURCE CONTENT:
+<Support contact details stored in the MCP server>
+
+========== MCP PROMPTS ==========
+
+support_reply
+
+PROMPT CONTENT:
+<Support reply template with the QUESTION inserted>

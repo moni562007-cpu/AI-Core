@@ -1,0 +1,75 @@
+async with connect() as session:
+    # Discover tools and their argument schemas from the server.
+    discovered = await session.list_tools()
+    heading("DISCOVERED TOOLS")
+
+    for tool in discovered.tools:
+        print("\nTool:", tool.name)
+        print("Description:", tool.description)
+        print("Schema:")
+        print(json.dumps(tool.input_schema, indent=2))
+
+
+    # Invoke a tool directly without involving the LLM.
+    heading("DIRECT MCP TOOL CALL")
+
+    result = await session.call_tool("get_refund_status", {"refund_id": "R101"})
+
+    print(json.dumps(
+        result.model_dump(mode="json", exclude_none=True),
+        indent=2
+    ))
+
+
+
+
+
+output:
+
+=================================================================
+DISCOVERED TOOLS
+=================================================================
+
+Tool: get_refund_status
+Description: Look up the current refund status by refund ID.
+Schema:
+{
+  "properties": {
+    "refund_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "refund_id"
+  ],
+  "type": "object"
+}
+
+Tool: unlock_account
+Description: Unlock a fictional customer account.
+Schema:
+{
+  "properties": {
+    "customer_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "customer_id"
+  ],
+  "type": "object"
+}
+
+=================================================================
+DIRECT MCP TOOL CALL
+=================================================================
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"status\":\"approved\",\"amount_inr\":1200}"
+    }
+  ],
+  "is_error": false,
+  "result_type": "complete"
+}

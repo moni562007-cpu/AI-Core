@@ -1,0 +1,108 @@
+%%writefile acme_data.py
+
+# Shared business logic — imported by both the notebook and the MCP server.
+REFUNDS = {"R101": {"status": "approved", "amount_inr": 1200}, "R102": {"status": "pending", "amount_inr": 450}}
+ACCOUNTS = {"C101": "active", "C102": "locked"}
+
+def get_refund_status(refund_id: str) -> dict:
+    """Look up the current refund status by refund ID."""
+    return REFUNDS.get(refund_id, {"error": "Refund not found"})
+
+def get_account_status(customer_id: str) -> dict:
+    """Look up the current account status by customer ID."""
+    return {"status": ACCOUNTS[customer_id]} if customer_id in ACCOUNTS else {"error": "Account not found"}
+
+def unlock_account(customer_id: str) -> dict:
+    """Unlock a fictional customer account."""
+    if customer_id not in ACCOUNTS:
+        return {"error": "Account not found"}
+    ACCOUNTS[customer_id] = "active"
+    return {"status": "active", "customer_id": customer_id}
+
+
+
+
+
+
+
+
+
+from acme_data import get_refund_status, get_account_status
+
+def tool_schema(name, description, parameter):
+    """Define a tool using the common MCP tool format."""
+
+    return Tool(
+        name=name,
+        description=description,
+        input_schema={
+            "type": "object",
+            "properties": {
+                parameter: {"type": "string"}
+            },
+            "required": [parameter],
+            "additionalProperties": False
+        }
+    )
+
+
+DIRECT_FUNCTIONS = {
+    "get_refund_status": get_refund_status,
+    # "get_account_status": get_account_status
+}
+
+def validate_call(call, tools):
+    """Validate the requested tool name and arguments."""
+
+    # Find the requested tool and validate its arguments.
+    for tool in tools:
+        if tool.name == call["name"]:
+            validate(call["arguments"], tool.input_schema)
+            return
+
+    raise ValueError(f"Unknown tool: {call['name']}")
+
+
+async def direct_execute(name, args):
+    """Execute a registered Python function."""
+    return DIRECT_FUNCTIONS[name](**args)
+
+DIRECT_TOOLS = [
+    tool_schema(
+        "get_refund_status",
+        "Look up the current refund status by refund ID.",
+        "refund_id"
+    )
+]
+
+for tool in DIRECT_TOOLS:
+    print(tool.model_dump_json(indent=2))
+
+output:
+
+{
+  "name": "get_refund_status",
+  "title": null,
+  "description": "Look up the current refund status by refund ID.",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "refund_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "refund_id"
+    ],
+    "additionalProperties": false
+  },
+  "execution": null,
+  "output_schema": null,
+  "icons": null,
+  "annotations": null,
+  "meta": null
+}
+
+   
+
+

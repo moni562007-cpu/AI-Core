@@ -1,0 +1,33 @@
+from importlib.metadata import version
+import traceback
+
+@asynccontextmanager
+async def connect():
+    """Start a local MCP server and initialize a client session."""
+    server_path = Path("acme_server.py").resolve()
+    params = StdioServerParameters(command=sys.executable, args=[str(server_path)])
+
+    # Kaggle/Jupyter stderr may not expose a real file descriptor.
+    # Give the subprocess a real file for logs; stdout is reserved for MCP messages.
+    log_path = Path("acme_server.log").resolve()
+    try:
+        with log_path.open("w", encoding="utf-8") as log:
+            # 1. Start the server process and open its protocol streams.
+            async with stdio_client(params, errlog=log) as (read, write):
+                # 2. Create the client and negotiate protocol capabilities.
+                async with ClientSession(read, write, read_timeout_seconds=30.0) as session:
+                    await session.initialize()
+                    # 3. Keep the connection open until the caller finishes.
+                    yield session
+    except Exception as exc:
+        print(f"MCP SDK: {version('mcp')} | Python: {sys.version.split()[0]}")
+        print("Server log:", log_path.read_text(errors="replace") if log_path.exists() else "Unavailable")
+        # Print nested exceptions instead of only the outer TaskGroup error.
+        traceback.print_exception(type(exc), exc, exc.__traceback__, file=sys.stdout)
+        raisen
+
+
+
+
+no output 
+

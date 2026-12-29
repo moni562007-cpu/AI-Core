@@ -1,0 +1,239 @@
+def parse_call(text):
+    """Read one Qwen tool call; reject malformed or multiple calls."""
+    matches = re.findall(r"<tool_call>\s*(.*?)\s*</tool_call>", text, re.S)
+    
+    if not matches:
+        if "<tool_call>" in text:
+            raise ValueError("Incomplete tool call")
+        return None
+        
+    if len(matches) != 1:
+        raise ValueError("This demo supports one call per turn")
+    
+    call = json.loads(matches[0])
+
+    # Validate the basic structure of the model's request.
+    if not isinstance(call, dict):
+        raise ValueError("Expected a JSON object")
+    
+    if not isinstance(call.get("name"), str):
+        raise ValueError("Invalid tool name")
+
+    if not isinstance(call.get("arguments"), dict):
+        raise ValueError("Invalid tool arguments")
+    
+    return call
+
+def append_tool_result(messages, call, result):
+    """Add the tool request and its result to the conversation."""
+
+    # Record the assistant's original tool request.
+    messages.append({
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+            {
+                "type": "function",
+                "function": call
+            }
+        ]
+    })
+
+    # Supply the actual result returned by the function.
+    messages.append({
+        "role": "tool",
+        "content": json.dumps(result)
+    })
+
+async def run_assistant(question, tools, execute, show_prompt=False):
+    """Run a single tool-call round trip with visible intermediate results."""
+    print("\n\nQuestion: ", question)
+    messages = create_messages(question)
+    
+    # Step 1: the LLM selects a tool; it does not execute Python.
+    raw = ask_llm(messages=messages, tools=tools, show_prompt=show_prompt)
+    heading("MODEL OUTPUT")
+    print(raw)
+
+    try:
+        # Step 2: Extract and validate the tool request.
+        call = parse_call(raw)
+        if call is None:
+            print("No tool requested.")
+            return
+
+        heading("PARSED TOOL CALL")
+        print(json.dumps(call, indent=2))
+
+        # Validate before executing the function.
+        validate_call(call, tools)
+        
+        # the host executes the tool through the selected adapter
+        # Step 3: Execute the requested tool..
+        result = await execute(call["name"], call["arguments"])
+    except Exception as exc:
+        print("CALL FAILED:", type(exc).__name__, str(exc)[:250])
+        return
+    print("TOOL RESULT:", json.dumps(result, ensure_ascii=False))
+    
+    # Add the tool request and result to history.
+    append_tool_result(messages, call, result)
+    heading("UPDATED CONVERSATION")
+    print(json.dumps(messages, indent=2))
+
+    heading("FINAL ANSWER")
+    # Generate the final answer.
+    print(ask_llm(messages, tools, show_prompt=show_prompt))
+
+await run_assistant(QUESTION, DIRECT_TOOLS, direct_execute, show_prompt=True)
+
+
+
+
+
+output:
+
+
+
+
+
+
+Question:  What is the current status of refund R101?
+
+=================================================================
+FORMATTED MODEL INPUT
+=================================================================
+<|im_start|>system
+
+You are an AcmeCloud customer support assistant.
+
+Answer the customer's question accurately.
+
+If tools are available, use them when necessary to obtain information.
+Do not invent customer records, transaction details or refund statuses.
+
+Request at most one tool call at a time.
+After receiving a tool result, use it to answer the question directly.
+
+If the required information is unavailable, say so.
+Keep your response concise.
+
+
+# Tools
+
+You may call one or more functions to assist with the user query.
+
+You are provided with function signatures within <tools></tools> XML tags:
+<tools>
+{"type": "function", "function": {"name": "get_refund_status", "description": "Look up the current refund status by refund ID.", "parameters": {"type": "object", "properties": {"refund_id": {"type": "string"}}, "required": ["refund_id"], "additionalProperties": false}}}
+</tools>
+
+For each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:
+<tool_call>
+{"name": <function-name>, "arguments": <args-json-object>}
+</tool_call><|im_end|>
+<|im_start|>user
+What is the current status of refund R101?<|im_end|>
+<|im_start|>assistant
+
+
+=================================================================
+MODEL OUTPUT
+=================================================================
+<tool_call>
+{"name": "get_refund_status", "arguments": {"refund_id": "R101"}}
+</tool_call>
+
+=================================================================
+PARSED TOOL CALL
+=================================================================
+{
+  "name": "get_refund_status",
+  "arguments": {
+    "refund_id": "R101"
+  }
+}
+TOOL RESULT: {"status": "approved", "amount_inr": 1200}
+
+=================================================================
+UPDATED CONVERSATION
+=================================================================
+[
+  {
+    "role": "system",
+    "content": "\nYou are an AcmeCloud customer support assistant.\n\nAnswer the customer's question accurately.\n\nIf tools are available, use them when necessary to obtain information.\nDo not invent customer records, transaction details or refund statuses.\n\nRequest at most one tool call at a time.\nAfter receiving a tool result, use it to answer the question directly.\n\nIf the required information is unavailable, say so.\nKeep your response concise.\n"
+  },
+  {
+    "role": "user",
+    "content": "What is the current status of refund R101?"
+  },
+  {
+    "role": "assistant",
+    "content": "",
+    "tool_calls": [
+      {
+        "type": "function",
+        "function": {
+          "name": "get_refund_status",
+          "arguments": {
+            "refund_id": "R101"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "role": "tool",
+    "content": "{\"status\": \"approved\", \"amount_inr\": 1200}"
+  }
+]
+
+=================================================================
+FINAL ANSWER
+=================================================================
+
+=================================================================
+FORMATTED MODEL INPUT
+=================================================================
+<|im_start|>system
+
+You are an AcmeCloud customer support assistant.
+
+Answer the customer's question accurately.
+
+If tools are available, use them when necessary to obtain information.
+Do not invent customer records, transaction details or refund statuses.
+
+Request at most one tool call at a time.
+After receiving a tool result, use it to answer the question directly.
+
+If the required information is unavailable, say so.
+Keep your response concise.
+
+
+# Tools
+
+You may call one or more functions to assist with the user query.
+
+You are provided with function signatures within <tools></tools> XML tags:
+<tools>
+{"type": "function", "function": {"name": "get_refund_status", "description": "Look up the current refund status by refund ID.", "parameters": {"type": "object", "properties": {"refund_id": {"type": "string"}}, "required": ["refund_id"], "additionalProperties": false}}}
+</tools>
+
+For each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:
+<tool_call>
+{"name": <function-name>, "arguments": <args-json-object>}
+</tool_call><|im_end|>
+<|im_start|>user
+What is the current status of refund R101?<|im_end|>
+<|im_start|>assistant
+<tool_call>
+{"name": "get_refund_status", "arguments": {"refund_id": "R101"}}
+</tool_call><|im_end|>
+<|im_start|>user
+<tool_response>
+{"status": "approved", "amount_inr": 1200}
+</tool_response><|im_end|>
+<|im_start|>assistant
+
+The current status of refund R101 has been approved. The amount refunded in Indian Rupees (INR) is 1200.

@@ -1,0 +1,42 @@
+SYSTEM_PROMPT = """
+You are an AcmeCloud customer support assistant.
+
+Answer the customer's question accurately.
+
+If tools are available, use them when necessary to obtain information.
+Do not invent customer records, transaction details or refund statuses.
+
+Request at most one tool call at a time.
+After receiving a tool result, use it to answer the question directly.
+
+If the required information is unavailable, say so.
+Keep your response concise.
+"""
+
+QUESTION = "What is the current status of refund R101?"
+
+def create_messages(question: str) -> list:
+    """Create a new conversation with the common system prompt."""
+    return [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": question}
+    ]
+
+
+# Ask the LLM without providing tools or customer records.
+messages = create_messages(QUESTION)
+
+heading("LLM WITHOUT TOOLS")
+print(ask_llm(messages))
+
+
+
+
+output:
+
+=================================================================
+LLM WITHOUT TOOLS
+=================================================================
+I'm sorry, but I don't have access to real-time system data. To provide you with accurate information about the current status of refund R101, please contact our support team directly. They can check and update the status for you based on their ongoing monitoring.
+
+

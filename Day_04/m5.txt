@@ -1,0 +1,111 @@
+# Host permission policy.
+# Discovering a tool does not automatically authorize its execution.
+READ_ONLY = {
+    "get_refund_status",
+    "get_account_status"
+}
+
+async def run_mcp(question):
+    """Discover MCP tools and run the same assistant loop as Section 2."""
+    async with connect() as session:
+
+        # Discover tools and schemas from the MCP server.
+        discovered = await session.list_tools()
+
+        heading("DISCOVERED MCP TOOLS")
+        for tool in discovered.tools:
+            print(tool.name)
+
+        async def execute(name, args):
+            # Check permissions before sending any request to the server.
+            if name not in READ_ONLY:
+                return {"error": "Denied by host: operation is not authorized"}
+
+            # MCP replaces the direct Python function dispatch.
+            # Send the tool request through the MCP protocol.
+            result = await session.call_tool(name, args)
+            return {
+                "is_error": result.is_error,
+                "content": [item.model_dump(mode="json") for item in result.content]
+                }
+
+        await run_assistant(question, discovered.tools, execute)
+
+await run_mcp(QUESTION)
+
+
+
+
+
+
+
+output:
+
+
+=================================================================
+DISCOVERED MCP TOOLS
+=================================================================
+get_refund_status
+unlock_account
+
+
+Question:  What is the current status of refund R101?
+
+=================================================================
+MODEL OUTPUT
+=================================================================
+<tool_call>
+{"name": "get_refund_status", "arguments": {"refund_id": "R101"}}
+</tool_call>
+
+=================================================================
+PARSED TOOL CALL
+=================================================================
+{
+  "name": "get_refund_status",
+  "arguments": {
+    "refund_id": "R101"
+  }
+}
+TOOL RESULT: {"is_error": false, "content": [{"type": "text", "text": "{\"status\":\"approved\",\"amount_inr\":1200}", "annotations": null, "meta": null}]}
+
+=================================================================
+UPDATED CONVERSATION
+=================================================================
+[
+  {
+    "role": "system",
+    "content": "\nYou are an AcmeCloud customer support assistant.\n\nAnswer the customer's question accurately.\n\nIf tools are available, use them when necessary to obtain information.\nDo not invent customer records, transaction details or refund statuses.\n\nRequest at most one tool call at a time.\nAfter receiving a tool result, use it to answer the question directly.\n\nIf the required information is unavailable, say so.\nKeep your response concise.\n"
+  },
+  {
+    "role": "user",
+    "content": "What is the current status of refund R101?"
+  },
+  {
+    "role": "assistant",
+    "content": "",
+    "tool_calls": [
+      {
+        "type": "function",
+        "function": {
+          "name": "get_refund_status",
+          "arguments": {
+            "refund_id": "R101"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "role": "tool",
+    "content": "{\"is_error\": false, \"content\": [{\"type\": \"text\", \"text\": \"{\\\"status\\\":\\\"approved\\\",\\\"amount_inr\\\":1200}\", \"annotations\": null, \"meta\": null}]}"
+  }
+]
+
+=================================================================
+FINAL ANSWER
+=================================================================
+The current status of refund R101 has been approved and the amount in Indian Rupees (INR) is 1200.
+
+
+

@@ -1,0 +1,32 @@
+%%writefile acme_server.py
+
+# Demo — actual MCP server in a separate Python process.
+from mcp.server.mcpserver import MCPServer
+from acme_data import get_refund_status, get_account_status, unlock_account
+
+# Register the same business functions as discoverable MCP tools.
+server = MCPServer("AcmeCloud")
+server.tool()(get_refund_status)
+server.tool()(unlock_account)
+# server.tool()(get_account_status)  # STUDENT TASK: uncomment in lab
+
+# Resources expose data through a URI.
+@server.resource("acme://support/contact")
+def support_contact() -> str:
+    """Fictional support directory, not a refund submission policy."""
+    return "AcmeCloud general support: support@example.invalid"
+
+# Prompts expose reusable templates.
+@server.prompt()
+def support_reply(question: str) -> str:
+    """Template for drafting a support reply."""
+    return f"Write a concise support reply to: {question}. Do not invent facts."
+
+if __name__ == "__main__":
+    server.run(transport="stdio")
+
+
+output:
+
+
+Writing acme_server.py
